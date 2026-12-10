@@ -10,6 +10,8 @@
 
 真人模式使用 Neon PostgreSQL 和 Neon Functions，以匿名遊戲 session 及短輪詢同步房間。程式與本機測試位於 `neon/`，部署與安全邊界見 `neon/README.md`；指定 Neon 分支已套用資料庫遷移並部署 Functions，網站設定為使用該 API。網站由 GitHub Pages 提供，Neon 負責資料與後端 API。
 
+公開網站顯示「真人配對」；本機預覽預設顯示「互動展示版」。出題者須填寫謎題、答案和供猜題者索取一次的提示。
+
 `site/neon-config.js` 只包含公開 Function URL。設定檔會公開給所有訪客，絕不可放入資料庫連線字串、密碼或其他祕密。設定留白時保留展示模式；先前的 Supabase 原型保留在 `supabase/` 作為參考。
 
 產品規劃與實作經驗記錄在 `knowledge/plan.md`、`knowledge/experience.md` 和 `knowledge/decision.md`，會和網站原始碼一起納入 GitHub repository。

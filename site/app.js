@@ -84,6 +84,7 @@
     document.querySelector("[data-next-round]")?.remove();
     setterForm.elements.riddle.value = "";
     setterForm.elements.answer.value = "";
+    setterForm.elements.hint.value = "";
     chatForm.elements.message.disabled = false;
     chatForm.querySelector("button").disabled = false;
     guessForm.elements.answer.disabled = false;

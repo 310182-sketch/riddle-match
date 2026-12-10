@@ -581,6 +581,13 @@
       if (!currentRoom || leavingRoom) return;
       const { id: roomId, round_number: roundNumber } = currentRoom;
       const fields = setterForm.elements;
+      for (const [name, label] of [["riddle", "謎題"], ["answer", "答案"], ["hint", "提示"]]) {
+        if (!fields[name].value.trim()) {
+          flash(`請填寫${label}，不能只輸入空白。`);
+          fields[name].focus();
+          return;
+        }
+      }
       const { error } = await client.rpc("submit_riddle", {
         p_room_id: roomId,
         p_round_number: roundNumber,

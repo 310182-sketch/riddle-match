@@ -41,6 +41,7 @@ class Element {
   querySelectorAll() { return this.inputs; }
   showModal() { this.open = true; }
   close() { this.open = false; }
+  focus() { this.focused = true; }
 }
 const room = (overrides = {}) => ({ id: "room-1", player_one_id: "me", player_two_id: "peer", player_one_nickname: "我", player_two_nickname: "朋友", setter_id: "peer", round_number: 1, topic_number: 1, topic: "日常小物", riddle: "題目", status: "active", hint_used: false, expires_at: "2027-01-15T09:00:00Z", ...overrides });
 
@@ -78,6 +79,24 @@ async function setup({ initialRoom = room(), restored = true, reducedMotion = fa
   return { backend, client, clock, get, document, scrolls };
 }
 const content = (element) => [element.textContent, ...element.children.map(content)].join(" ");
+
+test("出題時必須填寫非空白的題目、答案與提示", async () => {
+  const app = await setup({ initialRoom: room({ setter_id: "me", status: "waiting_setter", riddle: null }) });
+  const fields = app.get("[data-setter-form]").elements;
+  fields.riddle.value = "  題目  ";
+  fields.answer.value = "  答案  ";
+  fields.hint.value = "　 ";
+  await app.get("[data-setter-form]").fire("submit");
+  assert.equal(app.backend.calls.some(call => call.name === "submit_riddle"), false);
+  assert.equal(fields.hint.focused, true);
+  assert.match(app.get("[data-toast]").textContent, /提示/);
+  fields.hint.value = "  提示  ";
+  await app.get("[data-setter-form]").fire("submit");
+  const call = app.backend.calls.find(item => item.name === "submit_riddle");
+  assert.equal(call.args.p_riddle, "題目");
+  assert.equal(call.args.p_answer, "答案");
+  assert.equal(call.args.p_hint, "提示");
+});
 
 test("已使用提示在刷新後仍可重看", async () => {
   const app = await setup({ initialRoom: room({ hint_used: true }) });

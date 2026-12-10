@@ -93,7 +93,7 @@
                   <div class="setter-fields">
                     <label class="sr-only" for="setter-riddle">輸入你出的謎題</label><input id="setter-riddle" name="riddle" type="text" maxlength="180" autocomplete="off" placeholder="寫一個符合主題的謎題…" required>
                     <label class="sr-only" for="setter-answer">輸入正確答案</label><input id="setter-answer" name="answer" type="text" maxlength="80" autocomplete="off" placeholder="正確答案" required>
-                    <label class="sr-only" for="setter-hint">輸入本輪提示</label><input id="setter-hint" name="hint" type="text" maxlength="180" autocomplete="off" placeholder="猜題者可索取一次的提示">
+                    <label class="sr-only" for="setter-hint">輸入本輪提示（必填）</label><input id="setter-hint" name="hint" type="text" maxlength="180" autocomplete="off" placeholder="提示（必填，猜題者可索取一次）" required>
                   </div>
                   <button class="guess-button" type="submit">送出謎題 <span aria-hidden="true">↗</span></button>
                 </form>
@@ -153,6 +153,6 @@
     <div class="toast" data-toast role="status" aria-live="polite"></div>
     <script src="neon-config.js?v=20261126-local-preview"></script>
     <script src="supabase-config.js"></script>
-    <script src="boot.js?v=20261126-local-preview"></script>
+    <script src="boot.js?v=20261210-required-hint"></script>
   </body>
 </html>
