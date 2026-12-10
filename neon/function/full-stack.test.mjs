@@ -41,7 +41,7 @@ test("browser client interoperates with API and database for two separate player
   const outsider = browser();
   const identityA = await a.client.initialize();
   const identityB = await b.client.initialize();
-  await outsider.client.initialize();
+  const identityOutsider = await outsider.client.initialize();
   assert.notEqual(identityA.user.id, identityB.user.id);
   const restoredA = browser(a.storage);
   assert.equal((await restoredA.client.initialize()).user.id, identityA.user.id);
@@ -61,8 +61,55 @@ test("browser client interoperates with API and database for two separate player
   result = await guesser.rpc("get_room", { p_room_id: roomId });
   assert.equal(result.data.riddle, "下雨時用");
   assert.equal(Object.hasOwn(result.data, "answer"), false);
+  assert.equal(Object.hasOwn(result.data, "hint"), false);
+  const round1 = { p_room_id: roomId, p_round_number: 1 };
+  result = await guesser.rpc("request_room_hint", round1);
+  assert.equal(result.data, "遮雨");
+  result = await guesser.rpc("request_room_hint", round1);
+  assert.equal(result.data, "遮雨");
+  result = await guesser.rpc("submit_guess", { ...round1, p_guess: "雨衣" });
+  assert.equal(result.data.correct, false);
+  assert.equal(result.data.state, "active");
+  assert.equal(Object.hasOwn(result.data, "answer"), false);
   result = await guesser.rpc("submit_guess", { p_room_id: roomId, p_round_number: 1, p_guess: "雨傘" });
   assert.equal(result.data.correct, true);
   result = await guesser.rpc("start_next_round", { p_room_id: roomId, p_round_number: 1 });
   assert.equal(result.error, null);
+
+  // The new setter is the first round's guesser. Test expiry without waiting
+  // five minutes by moving only the isolated test database's deadline.
+  const round2 = { p_room_id: roomId, p_round_number: 2 };
+  result = await guesser.rpc("submit_riddle", {
+    ...round2, p_riddle: "晚上的光", p_answer: "月亮", p_hint: "在天空", p_accepted_answers: [],
+  });
+  assert.equal(result.error, null);
+  await db.query("update riddle_match.match_rooms set expires_at = clock_timestamp() - interval '1 second' where id = $1", [roomId]);
+  result = await setter.rpc("submit_guess", { ...round2, p_guess: "月亮" });
+  assert.equal(result.data.state, "timed_out");
+  assert.equal(result.data.correct, false);
+  assert.equal(result.data.answer, "月亮");
+
+  // A block survives leaving and prevents the original pair from matching.
+  result = await a.client.rpc("block_opponent", { p_room_id: roomId });
+  assert.equal(result.data.state, "blocked");
+  assert.equal((await b.client.rpc("get_room", { p_room_id: roomId })).data.status, "abandoned");
+  assert.equal((await a.client.rpc("join_matchmaking", { p_nickname: "甲" })).data.state, "waiting");
+  assert.equal((await b.client.rpc("join_matchmaking", { p_nickname: "乙" })).data.state, "waiting");
+  assert.equal((await b.client.rpc("cancel_matchmaking", {})).error, null);
+  result = await outsider.client.rpc("join_matchmaking", { p_nickname: "丙" });
+  assert.equal(result.data.state, "matched");
+  const nextRoom = result.data.room_id;
+  result = await outsider.client.rpc("get_room", { p_room_id: nextRoom });
+  assert.ok([result.data.player_one_id, result.data.player_two_id].includes(identityA.user.id));
+  assert.ok(![result.data.player_one_id, result.data.player_two_id].includes(identityB.user.id));
+
+  // Simulate a disconnected peer by aging its heartbeat in the test database.
+  await db.query("update riddle_match.room_presence set last_seen_at = clock_timestamp() - interval '31 seconds' where room_id = $1 and player_id = $2", [nextRoom, identityOutsider.user.id]);
+  result = await a.client.rpc("get_room", { p_room_id: nextRoom });
+  assert.equal(result.data.status, "abandoned");
+  assert.equal((await a.client.rpc("join_matchmaking", { p_nickname: "甲" })).data.state, "waiting");
+  result = await outsider.client.rpc("join_matchmaking", { p_nickname: "丙" });
+  assert.equal(result.data.state, "matched");
+  assert.notEqual(result.data.room_id, nextRoom);
+  assert.equal((await outsider.client.rpc("leave_room", { p_room_id: result.data.room_id })).error, null);
 });
