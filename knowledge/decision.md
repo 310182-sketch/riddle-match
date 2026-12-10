@@ -2,9 +2,9 @@
 
 ## GitHub 推送授權
 
-- **狀態：** 本次工作環境可讀取公開 repository，但 Git Credential Manager 沒有可用的 GitHub 登入；非互動式推送檢查因無法取得帳號而失敗。
-- **建議：** 使用 Git Credential Manager 的官方 GitHub 登入流程，授權有 `310182-sketch/riddle-match` 寫入權限的帳號；不要將密碼或 Personal Access Token 放在聊天或版本庫。
-- **原因：** 使用者要求提交並推送，但程式無法自行取得帳號憑證；登入完成前可繼續實作、測試及本機提交。
+- **狀態：** 已於 2026-12-10 透過 Git Credential Manager 的裝置授權流程登入 `310182-sketch`；原先無可用登入時，已先完成實作、測試和本機提交。
+- **做法：** 使用有 `310182-sketch/riddle-match` 寫入權限的帳號；不要將密碼或 Personal Access Token 放在聊天或版本庫。
+- **原因：** 瀏覽器登入與命令列 Git 認證互相獨立；裝置授權可由帳號擁有者在瀏覽器完成，不必傳遞憑證。
 
 ## Neon CLI 部署授權
 
